@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>平台从业者个税计算器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 配置Tailwind自定义主题 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FFB400',
+            secondary: '#4E5BA6',
+            neutral: '#F5F7FA',
+            dark: '#333333',
+            light: '#FFFFFF',
+            gray: {
+              100: '#F5F7FA',
+              200: '#E4E7ED',
+              300: '#C0C4CC',
+              400: '#909399',
+              500: '#606266',
+              600: '#303133',
+            }
+          },
+          fontFamily: {
+            inter: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            'card': '0 10px 30px -5px rgba(0, 0, 0, 0.1)',
+            'button': '0 4px 14px 0 rgba(255, 180, 0, 0.35)',
+          }
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .transition-transform {
+        transition-property: transform;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        transition-duration: 150ms;
+      }
+      .hover-scale {
+        @apply hover:scale-105 transition-all duration-300;
+      }
+      .card-hover {
+        @apply hover:shadow-lg transition-all duration-300;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-gray-100 font-inter text-gray-600 min-h-screen">
+  <div class="container mx-auto px-4 py-8 max-w-5xl">
+    <!-- 页面标题 -->
+    <header class="text-center mb-10">
+      <h1 class="text-[clamp(1.8rem,5vw,2.8rem)] font-bold text-dark mb-2 text-shadow">平台从业者个税计算器</h1>
+      <p class="text-gray-500 max-w-2xl mx-auto">快速准确计算您的个人所得税，支持不同月份收入计算，清晰展示税前税后金额及税负比例</p>
+    </header>
+    
+    <main class="space-y-8">
+      <!-- 计算卡片 -->
+      <section class="bg-white rounded-2xl shadow-card p-6 md:p-8 card-hover">
+        <!-- 计税依据提示 -->
+        <div class="mb-6">
+          <button id="tax-basis-btn" class="inline-flex items-center text-secondary hover:text-secondary/80 transition-colors">
+            <i class="fa fa-info-circle mr-2 text-primary"></i>
+            <span>点我查看计税依据</span>
+          </button>
+          
+          <!-- 计税依据弹窗 -->
+          <div id="tax-basis-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto m-4">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-dark">计税依据</h3>
+                <button id="close-modal" class="text-gray-400 hover:text-gray-600">
+                  <i class="fa fa-times text-xl"></i>
+                </button>
+              </div>
+              <div class="space-y-4 text-gray-600">
+                <div>
+                  <h4 class="font-semibold mb-2 text-secondary">计算公式：</h4>
+                  <p>累计预扣预缴应纳税所得额 = 累计收入 - 累计减除费用 - 累计专项附加扣除 - 累计依法确定的其他扣除</p>
+                </div>
+                <div>
+                  <h4 class="font-semibold mb-2 text-secondary">费用扣除标准：</h4>
+                  <ul class="list-disc pl-5 space-y-1">
+                    <li>劳务报酬收入减除20%的费用</li>
+                    <li>每月基本减除费用：5,000元</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4 class="font-semibold mb-2 text-secondary">2025年新税率表（七级超额累进税率）：</h4>
+                  <table class="w-full border-collapse border border-gray-200">
+                    <thead>
+                      <tr class="bg-gray-100">
+                        <th class="border border-gray-200 p-2 text-left">级数</th>
+                        <th class="border border-gray-200 p-2 text-left">累计预扣预缴应纳税所得额</th>
+                        <th class="border border-gray-200 p-2 text-left">预扣率(%)</th>
+                        <th class="border border-gray-200 p-2 text-left">速算扣除数</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr><td class="border border-gray-200 p-2">1</td><td class="border border-gray-200 p-2">不超过36,000元</td><td class="border border-gray-200 p-2">3</td><td class="border border-gray-200 p-2">0</td></tr>
+                      <tr><td class="border border-gray-200 p-2">2</td><td class="border border-gray-200 p-2">超过36,000元至144,000元的部分</td><td class="border border-gray-200 p-2">10</td><td class="border border-gray-200 p-2">2,520</td></tr>
+                      <tr><td class="border border-gray-200 p-2">3</td><td class="border border-gray-200 p-2">超过144,000元至300,000元的部分</td><td class="border border-gray-200 p-2">20</td><td class="border border-gray-200 p-2">16,920</td></tr>
+                      <tr><td class="border border-gray-200 p-2">4</td><td class="border border-gray-200 p-2">超过300,000元至420,000元的部分</td><td class="border border-gray-200 p-2">25</td><td class="border border-gray-200 p-2">31,920</td></tr>
+                      <tr><td class="border border-gray-200 p-2">5</td><td class="border border-gray-200 p-2">超过420,000元至660,000元的部分</td><td class="border border-gray-200 p-2">30</td><td class="border border-gray-200 p-2">52,920</td></tr>
+                      <tr><td class="border border-gray-200 p-2">6</td><td class="border border-gray-200 p-2">超过660,000元至960,000元的部分</td><td class="border border-gray-200 p-2">35</td><td class="border border-gray-200 p-2">85,920</td></tr>
+                      <tr><td class="border border-gray-200 p-2">7</td><td class="border border-gray-200 p-2">超过960,000元的部分</td><td class="border border-gray-200 p-2">45</td><td class="border border-gray-200 p-2">181,920</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 月收入输入 -->
+        <div class="mb-8">
+          <label for="monthly-income" class="block text-gray-700 font-medium mb-2">默认月收入（元）</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">¥</span>
+            <input 
+              type="number" 
+              id="monthly-income" 
+              placeholder="请输入月收入金额" 
+              class="w-full pl-8 pr-3 py-3 rounded-lg border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+              min="0"
+              step="0.01"
+            >
+          </div>
+        </div>
+        
+        <!-- 月份选择 -->
+        <div class="mb-8">
+          <label class="block text-gray-700 font-medium mb-3">请选择月份</label>
+          <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+            <!-- 月份按钮将通过JS动态生成 -->
+          </div>
+        </div>
+        
+        <!-- 操作按钮 -->
+        <div class="flex flex-wrap gap-3">
+          <button id="calculate-btn" class="bg-primary hover:bg-primary/90 text-dark font-medium py-3 px-6 rounded-lg shadow-button hover-scale flex items-center">
+            <i class="fa fa-calculator mr-2"></i> 开始计算
+          </button>
+          <button id="clear-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-3 px-6 rounded-lg hover-scale flex items-center">
+            <i class="fa fa-eraser mr-2"></i> 清空
+          </button>
+          <button id="select-all-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-3 px-6 rounded-lg hover-scale flex items-center">
+            <i class="fa fa-check-square-o mr-2"></i> 全部选中
+          </button>
+          <button id="different-income-btn" class="bg-primary hover:bg-primary/90 text-dark font-medium py-3 px-6 rounded-lg shadow-button hover-scale flex items-center ml-auto">
+            <i class="fa fa-calendar-check-o mr-2"></i> 金额不同点我计算
+          </button>
+        </div>
+      </section>
+      
+      <!-- 不同月份收入弹窗 -->
+      <div id="different-income-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-6 max-w-3xl w-full max-h-[80vh] overflow-y-auto m-4">
+          <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold text-dark">设置不同月份收入</h3>
+            <button id="close-different-modal" class="text-gray-400 hover:text-gray-600">
+              <i class="fa fa-times text-xl"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <!-- 不同月份收入输入框将通过JS动态生成 -->
+          </div>
+          <div class="flex justify-end">
+            <button id="calculate-different-btn" class="bg-primary hover:bg-primary/90 text-dark font-medium py-2 px-6 rounded-lg shadow-button hover-scale flex items-center">
+              <i class="fa fa-calculator mr-2"></i> 计算
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 计算结果 -->
+      <section class="bg-white rounded-2xl shadow-card p-6 md:p-8 card-hover">
+        <h2 class="text-xl font-bold text-dark mb-6 flex items-center">
+          <i class="fa fa-bar-chart text-primary mr-2"></i> 计算结果
+        </h2>
+        
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[600px] border-collapse">
+            <thead>
+              <tr class="bg-gray-100 text-left">
+                <th class="p-3 border-b border-gray-200 font-semibold">月份</th>
+                <th class="p-3 border-b border-gray-200 font-semibold">税前（元）</th>
+                <th class="p-3 border-b border-gray-200 font-semibold">本期应预扣（元）</th>
+                <th class="p-3 border-b border-gray-200 font-semibold">税后（元）</th>
+                <th class="p-3 border-b border-gray-200 font-semibold">实际税负</th>
+              </tr>
+            </thead>
+            <tbody id="result-table-body">
+              <!-- 结果将通过JS动态生成 -->
+              <tr>
+                <td class="p-3 border-b border-gray-200" colspan="5" class="text-center text-gray-500">请输入收入并选择月份进行计算</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- 总计信息 -->
+        <div id="summary-info" class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 hidden">
+          <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <p class="text-gray-500 text-sm mb-1">累计税前收入</p>
+            <p id="total-pre-tax" class="text-xl font-bold text-dark">¥0.00</p>
+          </div>
+          <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <p class="text-gray-500 text-sm mb-1">累计已预缴税额</p>
+            <p id="total-tax" class="text-xl font-bold text-secondary">¥0.00</p>
+          </div>
+          <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <p class="text-gray-500 text-sm mb-1">累计税后收入</p>
+            <p id="total-after-tax" class="text-xl font-bold text-dark">¥0.00</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="mt-12 text-center text-gray-500 text-sm">
+      <p>© 2025 平台从业者个税计算器 | 数据仅供参考，实际以官方计算为准</p>
+    </footer>
+  </div>
+
+  <script>
+    // 全局变量
+    const selectedMonths = new Set();
+    const monthInputs = {}; // 用于存储不同月份的收入输入框
+    
+    // 初始化月份按钮
+    function initMonthButtons() {
+      const monthContainer = document.querySelector('.grid.grid-cols-3');
+      
+      for (let i = 1; i <= 12; i++) {
+        const monthBtn = document.createElement('button');
+        monthBtn.className = 'month-btn py-3 rounded-lg bg-gray-100 text-gray-700 font-medium hover:bg-primary/10 transition-all hover-scale';
+        monthBtn.textContent = `${i}月`;
+        monthBtn.dataset.month = i;
+        
+        monthBtn.addEventListener('click', () => {
+          toggleMonthSelection(i, monthBtn);
+        });
+        
+        monthContainer.appendChild(monthBtn);
+      }
+    }
+    
+    // 初始化不同月份收入输入框
+    function initDifferentMonthInputs() {
+      const container = document.querySelector('#different-income-modal .grid');
+      
+      for (let i = 1; i <= 12; i++) {
+        const inputGroup = document.createElement('div');
+        inputGroup.className = 'flex items-center';
+        
+        const label = document.createElement('label');
+        label.className = 'w-16 text-gray-700 mr-2';
+        label.textContent = `${i}月：`;
+        
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.className = 'flex-1 px-3 py-2 rounded-lg border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none';
+        input.placeholder = '输入金额';
+        input.min = 0;
+        input.step = 0.01;
+        input.dataset.month = i;
+        
+        monthInputs[i] = input;
+        
+        inputGroup.appendChild(label);
+        inputGroup.appendChild(input);
+        container.appendChild(inputGroup);
+      }
+    }
+    
+    // 切换月份选择状态
+    function toggleMonthSelection(month, element) {
+      if (selectedMonths.has(month)) {
+        selectedMonths.delete(month);
+        element.classList.remove('bg-primary', 'text-white');
+        element.classList.add('bg-gray-100', 'text-gray-700');
+      } else {
+        selectedMonths.add(month);
+        element.classList.remove('bg-gray-100', 'text-gray-700');
+        element.classList.add('bg-primary', 'text-white');
+      }
+    }
+    
+    // 格式化金额
+    function formatCurrency(amount) {
+      return '¥' + parseFloat(amount).toFixed(2);
+    }
+    
+    // 计算税率和速算扣除数
+    function getTaxRateAndDeduction(taxableIncome) {
+      if (taxableIncome <= 36000) {
+        return { rate: 0.03, deduction: 0 };
+      } else if (taxableIncome <= 144000) {
+        return { rate: 0.1, deduction: 2520 };
+      } else if (taxableIncome <= 300000) {
+        return { rate: 0.2, deduction: 16920 };
+      } else if (taxableIncome <= 420000) {
+        return { rate: 0.25, deduction: 31920 };
+      } else if (taxableIncome <= 660000) {
+        return { rate: 0.3, deduction: 52920 };
+      } else if (taxableIncome <= 960000) {
+        return { rate: 0.35, deduction: 85920 };
+      } else {
+        return { rate: 0.45, deduction: 181920 };
+      }
+    }
+    
+    // 计算单个月份的税款
+    function calculateMonthlyTax(income, cumulativeMonths, cumulativeIncome, cumulativeTaxableIncome, cumulativeTax) {
+      // 劳务报酬减除20%费用
+      const serviceFeeDeduction = income * 0.2;
+      const taxableIncomeBeforeDeduction = income - serviceFeeDeduction;
+      
+      // 累计收入
+      const newCumulativeIncome = cumulativeIncome + taxableIncomeBeforeDeduction;
+      
+      // 累计减除费用 (每月5000元)
+      const cumulativeExpenseDeduction = cumulativeMonths * 5000;
+      
+      // 累计应纳税所得额
+      const newCumulativeTaxableIncome = newCumulativeIncome - cumulativeExpenseDeduction;
+      
+      // 如果应纳税所得额为负数，则无需纳税
+      if (newCumulativeTaxableIncome <= 0) {
+        return {
+          preTax: income,
+          tax: 0,
+          afterTax: income,
+          taxRate: 0,
+          cumulativeIncome: newCumulativeIncome,
+          cumulativeTaxableIncome: newCumulativeTaxableIncome,
+          cumulativeTax: cumulativeTax
+        };
+      }
+      
+      // 获取税率和速算扣除数
+      const { rate, deduction } = getTaxRateAndDeduction(newCumulativeTaxableIncome);
+      
+      // 计算累计应纳税额
+      const newCumulativeTax = newCumulativeTaxableIncome * rate - deduction;
+      
+      // 当月应纳税额
+      const monthlyTax = newCumulativeTax - cumulativeTax;
+      
+      // 确保当月应纳税额不为负数
+      const finalMonthlyTax = Math.max(0, monthlyTax);
+      
+      // 计算税后收入
+      const afterTax = income - finalMonthlyTax;
+      
+      // 计算实际税负
+      const taxRate = income > 0 ? (finalMonthlyTax / income) * 100 : 0;
+      
+      return {
+        preTax: income,
+        tax: finalMonthlyTax,
+        afterTax: afterTax,
+        taxRate: taxRate,
+        cumulativeIncome: newCumulativeIncome,
+        cumulativeTaxableIncome: newCumulativeTaxableIncome,
+        cumulativeTax: newCumulativeTax
+      };
+    }
+    
+    // 计算并显示结果（相同收入）
+    function calculateAndDisplayResults() {
+      const incomeInput = document.getElementById('monthly-income');
+      const income = parseFloat(incomeInput.value) || 0;
+      
+      if (income <= 0) {
+        alert('请输入有效的月收入金额');
+        return;
+      }
+      
+      if (selectedMonths.size === 0) {
+        alert('请至少选择一个月份');
+        return;
+      }
+      
+      // 按月份排序
+      const sortedMonths = Array.from(selectedMonths).sort((a, b) => a - b);
+      
+      // 计算每个月的税款
+      let results = [];
+      let cumulativeIncome = 0;
+      let cumulativeTaxableIncome = 0;
+      let cumulativeTax = 0;
+      
+      sortedMonths.forEach((month, index) => {
+        const result = calculateMonthlyTax(
+          income, 
+          index + 1, 
+          cumulativeIncome, 
+          cumulativeTaxableIncome, 
+          cumulativeTax
+        );
+        
+        results.push({
+          month: month,
+          ...result
+        });
+        
+        // 更新累计值
+        cumulativeIncome = result.cumulativeIncome;
+        cumulativeTaxableIncome = result.cumulativeTaxableIncome;
+        cumulativeTax = result.cumulativeTax;
+      });
+      
+      // 显示结果
+      displayResults(results);
+    }
+    
+    // 计算并显示结果（不同收入）
+    function calculateAndDisplayDifferentResults() {
+      // 收集有输入值的月份
+      const monthsWithIncome = [];
+      
+      for (let i = 1; i <= 12; i++) {
+        const income = parseFloat(monthInputs[i].value) || 0;
+        if (income > 0) {
+          monthsWithIncome.push({ month: i, income: income });
+        }
+      }
+      
+      if (monthsWithIncome.length === 0) {
+        alert('请至少输入一个月份的收入金额');
+        return;
+      }
+      
+      // 按月份排序
+      const sortedMonths = monthsWithIncome.sort((a, b) => a.month - b.month);
+      
+      // 计算每个月的税款
+      let results = [];
+      let cumulativeIncome = 0;
+      let cumulativeTaxableIncome = 0;
+      let cumulativeTax = 0;
+      
+      sortedMonths.forEach((item, index) => {
+        const result = calculateMonthlyTax(
+          item.income, 
+          index + 1, 
+          cumulativeIncome, 
+          cumulativeTaxableIncome, 
+          cumulativeTax
+        );
+        
+        results.push({
+          month: item.month,
+          ...result
+        });
+        
+        // 更新累计值
+        cumulativeIncome = result.cumulativeIncome;
+        cumulativeTaxableIncome = result.cumulativeTaxableIncome;
+        cumulativeTax = result.cumulativeTax;
+      });
+      
+      // 显示结果
+      displayResults(results);
+      
+      // 关闭弹窗
+      document.getElementById('different-income-modal').classList.add('hidden');
+    }
+    
+    // 显示计算结果
+    function displayResults(results) {
+      const tableBody = document.getElementById('result-table-body');
+      tableBody.innerHTML = '';
+      
+      // 计算总计
+      let totalPreTax = 0;
+      let totalTax = 0;
+      let totalAfterTax = 0;
+      
+      results.forEach(result => {
+        totalPreTax += result.preTax;
+        totalTax += result.tax;
+        totalAfterTax += result.afterTax;
+        
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-gray-50 transition-colors';
+        
+        row.innerHTML = `
+          <td class="p-3 border-b border-gray-200 font-medium">${result.month}月</td>
+          <td class="p-3 border-b border-gray-200">${formatCurrency(result.preTax)}</td>
+          <td class="p-3 border-b border-gray-200 text-secondary font-medium">${formatCurrency(result.tax)}</td>
+          <td class="p-3 border-b border-gray-200">${formatCurrency(result.afterTax)}</td>
+          <td class="p-3 border-b border-gray-200">${result.taxRate.toFixed(2)}%</td>
+        `;
+        
+        tableBody.appendChild(row);
+      });
+      
+      // 显示总计信息
+      document.getElementById('summary-info').classList.remove('hidden');
+      document.getElementById('total-pre-tax').textContent = formatCurrency(totalPreTax);
+      document.getElementById('total-tax').textContent = formatCurrency(totalTax);
+      document.getElementById('total-after-tax').textContent = formatCurrency(totalAfterTax);
+      
+      // 添加动画效果
+      const rows = tableBody.querySelectorAll('tr');
+      rows.forEach((row, index) => {
+        row.style.opacity = '0';
+        row.style.transform = 'translateY(10px)';
+        row.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        
+        setTimeout(() => {
+          row.style.opacity = '1';
+          row.style.transform = 'translateY(0)';
+        }, 50 * index);
+      });
+    }
+    
+    // 清空所有选择和输入
+    function clearAll() {
+      // 清空输入框
+      document.getElementById('monthly-income').value = '';
+      
+      // 清空月份选择
+      selectedMonths.clear();
+      document.querySelectorAll('.month-btn').forEach(btn => {
+        btn.classList.remove('bg-primary', 'text-white');
+        btn.classList.add('bg-gray-100', 'text-gray-700');
+      });
+      
+      // 清空结果表格
+      const tableBody = document.getElementById('result-table-body');
+      tableBody.innerHTML = `
+        <tr>
+          <td class="p-3 border-b border-gray-200" colspan="5" class="text-center text-gray-500">请输入收入并选择月份进行计算</td>
+        </tr>
+      `;
+      
+      // 隐藏总计信息
+      document.getElementById('summary-info').classList.add('hidden');
+      
+      // 清空不同月份收入输入框
+      for (let i = 1; i <= 12; i++) {
+        monthInputs[i].value = '';
+      }
+    }
+    
+    // 全选月份
+    function selectAllMonths() {
+      selectedMonths.clear();
+      
+      document.querySelectorAll('.month-btn').forEach(btn => {
+        const month = parseInt(btn.dataset.month);
+        selectedMonths.add(month);
+        btn.classList.remove('bg-gray-100', 'text-gray-700');
+        btn.classList.add('bg-primary', 'text-white');
+      });
+    }
+    
+    // 初始化事件监听
+    function initEventListeners() {
+      // 开始计算按钮
+      document.getElementById('calculate-btn').addEventListener('click', calculateAndDisplayResults);
+      
+      // 清空按钮
+      document.getElementById('clear-btn').addEventListener('click', clearAll);
+      
+      // 全选按钮
+      document.getElementById('select-all-btn').addEventListener('click', selectAllMonths);
+      
+      // 不同金额计算按钮
+      document.getElementById('different-income-btn').addEventListener('click', () => {
+        document.getElementById('different-income-modal').classList.remove('hidden');
+      });
+      
+      // 关闭不同金额弹窗
+      document.getElementById('close-different-modal').addEventListener('click', () => {
+        document.getElementById('different-income-modal').classList.add('hidden');
+      });
+      
+      // 计算不同金额
+      document.getElementById('calculate-different-btn').addEventListener('click', calculateAndDisplayDifferentResults);
+      
+      // 计税依据弹窗
+      document.getElementById('tax-basis-btn').addEventListener('click', () => {
+        document.getElementById('tax-basis-modal').classList.remove('hidden');
+      });
+      
+      // 关闭计税依据弹窗
+      document.getElementById('close-modal').addEventListener('click', () => {
+        document.getElementById('tax-basis-modal').classList.add('hidden');
+      });
+      
+      // 点击弹窗外部关闭弹窗
+      window.addEventListener('click', (e) => {
+        const taxModal = document.getElementById('tax-basis-modal');
+        const differentModal = document.getElementById('different-income-modal');
+        
+        if (e.target === taxModal) {
+          taxModal.classList.add('hidden');
+        }
+        
+        if (e.target === differentModal) {
+          differentModal.classList.add('hidden');
+        }
+      });
+      
+      // 按Enter键计算
+      document.getElementById('monthly-income').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          calculateAndDisplayResults();
+        }
+      });
+    }
+    
+    // 初始化应用
+    function initApp() {
+      initMonthButtons();
+      initDifferentMonthInputs();
+      initEventListeners();
+    }
+    
+    // 启动应用
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
